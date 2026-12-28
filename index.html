@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" id="themeColor" content="#0d1117" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0d1117" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117" />
+<meta name="msapplication-TileColor" content="#0d1117" />
+<meta name="msapplication-navbutton-color" content="#0d1117" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="國道CCTV">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1117'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23d90429'/%3E%3C/svg%3E" />
+<title>國道即時影像</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:dark;
+    accent-color:#0d1117;
+    --bg:#eef0f2; --ink:#101318; --ink-2:#3d4653; --muted:#5b6470; --line:#d5dbe2; --line-strong:#aeb8c4;
+    --panel:#ffffff; --chip:#f4f6f8; --red:#d90429; --red-dark:#b00321; --blue:#0057b8;
+    --red-tint:rgba(217,4,41,.08);
+    --red-grad:linear-gradient(160deg,#ec1230 0%,#c40424 55%,#a3021e 100%);
+    --panel-grad:linear-gradient(180deg,#ffffff 0%,#f0f3f7 100%);
+    --chip-grad:linear-gradient(180deg,#ffffff 0%,#edf1f6 100%);
+    --edge:rgba(16,19,24,.09);
+    --shadow-panel:0 -14px 40px rgba(15,23,42,.18);
+    --num:"Barlow Semi Condensed","Noto Sans TC",sans-serif;
+    --sans:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    --stripe:repeating-linear-gradient(-45deg, var(--red) 0 9px, #ffffff 9px 18px);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d1117; --ink:#f4f6f8; --ink-2:#c3ccd7; --muted:#9aa5b1; --line:#262e3a; --line-strong:#3d4859;
+      --panel:#12161e; --chip:#1a2029; --red-tint:rgba(217,4,41,.16);
+      --panel-grad:linear-gradient(180deg,#18202c 0%,#0c1017 100%);
+      --chip-grad:linear-gradient(180deg,#1e2734 0%,#131a24 100%);
+      --edge:rgba(255,255,255,.09);
+      --shadow-panel:0 -14px 44px rgba(0,0,0,.55); }
+  }
+  :root[data-theme="light"]{ --bg:#eef0f2; --ink:#101318; --ink-2:#3d4653; --muted:#5b6470; --line:#d5dbe2; --line-strong:#aeb8c4; --panel:#ffffff; --chip:#f4f6f8; --red-tint:rgba(217,4,41,.08); --panel-grad:linear-gradient(180deg,#ffffff 0%,#f0f3f7 100%); --chip-grad:linear-gradient(180deg,#ffffff 0%,#edf1f6 100%); --edge:rgba(16,19,24,.09); --shadow-panel:0 -14px 40px rgba(15,23,42,.18); }
+  :root[data-theme="dark"]{ --bg:#0d1117; --ink:#f4f6f8; --ink-2:#c3ccd7; --muted:#9aa5b1; --line:#262e3a; --line-strong:#3d4859; --panel:#12161e; --chip:#1a2029; --red-tint:rgba(217,4,41,.16); --panel-grad:linear-gradient(180deg,#18202c 0%,#0c1017 100%); --chip-grad:linear-gradient(180deg,#1e2734 0%,#131a24 100%); --edge:rgba(255,255,255,.09); --shadow-panel:0 -14px 44px rgba(0,0,0,.55); }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ height:100%; background:#0d1117; }
+  html,body{ height:100%; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body{ margin:0; background:#0d1117; color:var(--ink); font-family:var(--sans); overflow:hidden; }
+  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; min-height:44px; }
+  button:focus-visible, input:focus-visible{ outline:2px solid var(--red); outline-offset:2px; }
+
+  /* 50/50 split: CCTV picture top half, interface bottom half */
+  .stage{ position:relative; display:flex; flex-direction:column; height:100dvh; max-width:760px; margin:0 auto; overflow:hidden; background:#0d1117; }
+  /* red-zebra livery stripe across the very top */
+  .livery{ position:absolute; top:0; left:0; right:0; height:6px; z-index:7; background:var(--stripe); }
+
+  /* ---- photo: top half ---- */
+  .photo{ position:relative; flex:0 0 50dvh; height:50dvh; overflow:hidden; background:#000; }
+  .photo img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; opacity:0; transition:opacity .35s ease; }
+  .photo img.on{ opacity:1; }
+  .cctv-status{ position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center;
+    padding:20px; text-align:center; color:#dbe4ef; background:rgba(0,0,0,.45);
+    font-size:16px; font-weight:800; letter-spacing:.28em; text-indent:.28em;
+    opacity:1; transition:opacity .3s ease; pointer-events:none; }
+  .cctv-status.hide{ opacity:0; }
+
+  /* ---- interface: bottom half ---- */
+  .info{ position:relative; flex:0 0 50dvh; height:50dvh; z-index:4; background:var(--panel-grad);
+    border-top:1px solid var(--edge); box-shadow:var(--shadow-panel);
+    display:flex; flex-direction:column; justify-content:space-between;
+    --chip-h:clamp(54px, 10dvh, 92px);
+    padding:clamp(14px,2.4dvh,22px) 16px calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + clamp(10px,1.8dvh,16px)); }
+  .info::before{ content:""; position:absolute; top:0; left:0; right:0; height:6px; background:var(--stripe); }
+  .km{ font-family:var(--num); font-size:clamp(42px, min(15vw, 10.5dvh), 88px); line-height:.95; font-weight:700; letter-spacing:.01em; }
+  .km .k{ color:var(--red); }
+  .place-line{ display:flex; align-items:center; margin-top:6px; }
+  .place{ font-size:clamp(17px, min(5vw, 2.9dvh), 24px); font-weight:800; letter-spacing:.06em; min-width:0; color:var(--ink-2);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .km.long{ font-size:clamp(25px, min(7.6vw, 5.4dvh), 42px); line-height:1.18; letter-spacing:.04em; word-break:break-all; }
+  /* LIVE as a small inline tag on the place line — no extra row, no extra height */
+  .live-tag{ display:inline-flex; align-items:center; gap:5px; flex:none; margin-left:12px;
+    font-family:var(--num); font-size:11px; letter-spacing:.24em; font-weight:700; color:var(--muted); }
+  .live-tag i{ width:7px; height:7px; border-radius:50%; flex:none; background:#ff2a44;
+    box-shadow:0 0 0 3px rgba(255,42,68,.18); animation:blink 1.6s ease-in-out infinite; }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.35} }
+  /* short rise when the camera changes from the menu / locate */
+  @keyframes riseIn{ from{ opacity:.3; transform:translateY(7px); } to{ opacity:1; transform:translateY(0); } }
+  .swap{ animation:riseIn .28s cubic-bezier(.22,.8,.32,1); }
+  .place::before{ content:""; display:inline-block; width:26px; height:11px; border-radius:2px;
+    background:var(--stripe); margin-right:11px; vertical-align:2px; }
+
+  /* ---- five-camera carousel ---- */
+  .carousel{ position:relative; margin:0 -16px; padding:0 50px; }
+  .carousel .nav{ position:absolute; top:50%; transform:translateY(-50%); z-index:2;
+    width:46px; height:calc(var(--chip-h) + 16px); border-radius:16px; border:1px solid var(--line-strong);
+    background:var(--chip-grad); color:var(--ink); font-size:36px; font-weight:900; line-height:1; padding:0;
+    box-shadow:0 6px 18px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.14);
+    transition:transform .12s ease, background .2s ease, color .2s ease, border-color .2s ease; }
+  .carousel .nav.next{ right:2px; }
+  .carousel .nav.prev{ left:2px; }
+  .carousel .nav:active{ background:var(--red-grad); border-color:var(--red-dark); color:#fff;
+    transform:translateY(-50%) scale(.94); }
+  .slots{ display:flex; align-items:stretch; overflow-x:auto; overflow-y:hidden;
+    scroll-snap-type:x mandatory; touch-action:pan-x; overscroll-behavior-x:contain;
+    padding:0 40%; scrollbar-width:none; cursor:grab; }
+  .slots::-webkit-scrollbar{ display:none; }
+  .slots.dragging{ cursor:grabbing; scroll-snap-type:none; }
+  .slot{ flex:0 0 100%; min-width:0; scroll-snap-align:center; padding:3px 0; text-align:center; color:var(--muted);
+    font-family:var(--num); font-size:min(14px,3.7vw); font-weight:700; letter-spacing:-.03em; white-space:nowrap;
+    opacity:.48; transition:opacity .3s ease, color .3s ease, font-size .3s ease; }
+  .slot .chip{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+    min-height:var(--chip-h); margin:0 1px; padding:7px 0; overflow:hidden; transform:scale(.94);
+    border:1px solid var(--line); border-radius:15px; background:var(--chip-grad);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+    transition:background .3s ease, border-color .3s ease, color .3s ease, min-height .3s ease, transform .3s ease, box-shadow .3s ease; }
+  .slot.near{ opacity:.85; font-size:min(15px,3.9vw); }
+  .slot.near .chip{ min-height:calc(var(--chip-h) + 5px); transform:scale(.97); border-color:var(--line-strong); color:var(--ink); }
+  .slot.center{ opacity:1; color:#fff; font-size:min(17px,4.2vw); font-weight:700; }
+  .slot.center .chip{ min-height:calc(var(--chip-h) + 12px); transform:translateY(-3px) scale(1);
+    background:var(--red-grad); border-color:var(--red-dark); color:#fff;
+    box-shadow:0 10px 26px rgba(217,4,41,.45), 0 0 0 1px rgba(217,4,41,.25), inset 0 1px 0 rgba(255,255,255,.35); }
+  .slot .dot{ display:block; width:7px; height:7px; border-radius:50%; background:transparent; }
+  .slot .chip-label{ max-width:100%; padding:0; letter-spacing:-.05em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .slot.center .dot{ background:#fff; }
+
+  /* ---- action buttons: icon over label, equal size, big touch targets ---- */
+  .actions{ display:flex; align-items:stretch; gap:8px; }
+  .actions button{ flex:1 1 0; min-width:0; min-height:clamp(58px, 10.5dvh, 92px); padding:8px 6px 7px; border-radius:16px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; overflow:hidden;
+    border:1px solid var(--line-strong); background:var(--chip-grad); color:var(--ink);
+    box-shadow:0 4px 14px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.14);
+    transition:transform .12s ease, background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease; }
+  .actions button svg{ width:clamp(20px,3dvh,24px); height:clamp(20px,3dvh,24px); flex:none; }
+  .actions .blabel{ font-size:clamp(12.5px, min(3.8vw, 2.1dvh), 15px); font-weight:800; letter-spacing:.01em;
+    line-height:1.15; white-space:nowrap; text-align:center; max-width:100%; }
+  .actions button:active{ transform:scale(.95); background:var(--red-grad); border-color:var(--red-dark); color:#fff; }
+  #allBtn{ background:var(--red-grad); border-color:var(--red-dark); color:#fff;
+    box-shadow:0 9px 22px rgba(217,4,41,.38), inset 0 1px 0 rgba(255,255,255,.35); }
+  #allBtn:active{ background:var(--red-grad); filter:brightness(.92); }
+  @keyframes spinOnce{ to{ transform:rotate(360deg); } }
+  #refreshBtn.spinning svg{ animation:spinOnce .65s cubic-bezier(.3,.7,.4,1); }
+  @media (max-width:480px){
+    .actions{ gap:7px; }
+    .carousel{ padding:0 46px; }
+    .carousel .nav{ width:42px; font-size:34px; }
+    .tabs button{ font-size:12.5px; }
+  }
+  @media (min-width:640px){
+    .info{ padding-left:26px; padding-right:26px; }
+    .carousel{ margin-left:-26px; margin-right:-26px; padding:0 54px; }
+    .carousel .nav{ width:48px; }
+  }
+
+  /* ---- camera menu (single entry: 全部鏡頭) — compact, more rows visible ---- */
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  #allCloseBtn{ font-size:14px; font-weight:900; width:34px; height:34px; min-height:34px; flex:none;
+    margin:0; color:var(--muted); border:1px solid var(--line-strong); border-radius:50%; background:var(--chip-grad);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12); transition:transform .12s ease, background .2s ease, color .2s ease; }
+  #allCloseBtn:active{ background:var(--red-grad); border-color:var(--red-dark); color:#fff; transform:scale(.92); }
+  .tabs{ display:flex; flex:1; min-width:0; flex-wrap:nowrap; gap:4px; padding:0; }
+  .tabs button{ flex:1; min-width:0; min-height:34px; font-size:12.5px; font-weight:800; letter-spacing:.01em;
+    padding:5px 1px; color:var(--muted); border:1px solid var(--line-strong); border-radius:999px; background:var(--chip-grad); white-space:nowrap;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+    transition:transform .12s ease, background .2s ease, color .2s ease, border-color .2s ease; }
+  .tabs button:active{ transform:scale(.94); }
+  .tabs button.active{ color:#fff; background:var(--red-grad); border-color:var(--red-dark);
+    box-shadow:0 6px 16px rgba(217,4,41,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+  .list{ flex:1; overflow-y:auto; overscroll-behavior:contain; padding:2px 12px 10px; -webkit-overflow-scrolling:touch; }
+  .row{ display:flex; align-items:center; gap:8px; width:100%; min-height:44px; text-align:left; padding:2px 6px;
+    border-bottom:1px solid var(--line); border-radius:10px; transition:background .18s ease; }
+  .row:active{ background:var(--red-tint); }
+  .row.current{ background:var(--red-tint); }
+  .sep-row{ padding:9px 6px 5px; border-bottom:1px solid var(--line); color:var(--muted);
+    font-size:12.5px; font-weight:900; letter-spacing:.12em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .rkm{ font-family:var(--num); font-size:16.5px; font-weight:700; min-width:76px; white-space:nowrap; }
+  .row .rkm .k{ color:var(--red); }
+  .row .rplace{ flex:1; min-width:0; font-size:13px; line-height:1.3; font-weight:700; letter-spacing:.02em; color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row.current .rplace{ color:var(--ink); font-weight:900; }
+  /* delicate line heart: generous touch target, light visual, no heavy disc */
+  .heart-btn{ display:grid; place-items:center; flex:none; padding:0; background:transparent; border:0;
+    color:var(--muted); opacity:.5; border-radius:50%;
+    transition:transform .15s ease, opacity .2s ease, color .2s ease, background .2s ease; }
+  .heart-btn svg{ width:19px; height:19px; display:block; }
+  .heart-btn:active{ transform:scale(.82); background:var(--red-tint); }
+  .heart-btn.on{ color:var(--red); opacity:1; }
+  .row .heart{ width:40px; height:40px; min-height:40px; margin-right:-5px; }
+  @keyframes heartPop{ 0%{ transform:scale(.55); } 55%{ transform:scale(1.3); } 100%{ transform:scale(1); } }
+  .heart-btn.pop svg{ animation:heartPop .34s cubic-bezier(.22,.8,.32,1); }
+  .empty{ padding:28px 4px; text-align:center; color:var(--muted); font-size:13px; font-weight:700; letter-spacing:.1em; line-height:1.9; }
+  .empty .serif{ font-size:16px; font-weight:900; letter-spacing:.08em; color:var(--ink); display:block; }
+
+  /* ---- all-cameras menu: covers the bottom half only, CCTV stays visible above ---- */
+  .allmenu{ position:absolute; left:0; right:0; bottom:0; z-index:8;
+    height:50dvh; background:var(--panel-grad); color:var(--ink);
+    border-top:1px solid var(--edge);
+    box-shadow:0 -18px 48px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.14);
+    display:flex; flex-direction:column; transform:translateY(104%);
+    transition:transform .45s cubic-bezier(.32,.72,.24,1);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)); }
+  .allmenu::before{ content:""; position:absolute; top:0; left:0; right:0; height:6px; background:var(--stripe); }
+  .allmenu.open{ transform:translateY(0); }
+  .allmenu-head{ display:flex; align-items:center; gap:8px; padding:12px 12px 6px; }
+  /* favorites sheet (from the cover 常用 button): hugs its 5x2 grid,
+     picture stays visible above; tabs hidden, title shown instead */
+  .panel-title{ display:none; flex:1; min-width:0; font-size:16px; font-weight:900; letter-spacing:.12em; }
+  .panel-title::before{ content:""; display:inline-block; width:20px; height:9px; border-radius:2px;
+    background:var(--stripe); margin-right:9px; vertical-align:1px; }
+  .allmenu.fav-mode{ height:auto; }
+  .allmenu.fav-mode .panel-title{ display:block; }
+  .allmenu.fav-mode .tabs{ display:none; }
+  .allmenu.fav-mode .list{ flex:none; overflow:visible; padding-bottom:16px; }
+  .group-head{ display:flex; align-items:center; gap:8px; padding:8px 2px 3px; }
+  .group-head .gname{ font-size:13.5px; font-weight:900; letter-spacing:.14em; }
+  .group-head .gname::before{ content:""; display:inline-block; width:16px; height:8px; border-radius:2px;
+    background:var(--stripe); margin-right:7px; vertical-align:1px; }
+  .group-head .gcount{ font-size:10.5px; font-weight:800; letter-spacing:.08em; color:var(--muted);
+    border:1px solid var(--line); background:var(--chip); border-radius:999px; padding:2px 8px; white-space:nowrap; }
+  .group-head .gline{ flex:1; height:1.5px; background:var(--line); }
+  .row .cur{ width:8px; height:8px; border-radius:50%; background:var(--red); flex:none; visibility:hidden; }
+  .row.current .cur{ visibility:visible; }
+
+  /* ---- favorites grid inside the 全部鏡頭 panel: 5 x 2 = 10 slots ---- */
+  .fav-head{ display:flex; align-items:baseline; gap:10px; padding:2px 2px 7px; }
+  .fav-count{ font-size:12.5px; font-weight:900; letter-spacing:.1em; }
+  .fav-count b{ color:var(--red); font-family:var(--num); font-size:14px; }
+  .fav-hint{ font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.04em; }
+  .fav-grid{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; }
+  .fav-cell{ position:relative; min-width:0; min-height:58px; border-radius:13px;
+    border:1px solid var(--line-strong); background:var(--chip-grad); color:var(--ink);
+    box-shadow:0 4px 12px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.14);
+    transition:background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease; }
+  .fav-pick{ width:100%; height:100%; min-height:58px; padding:6px 3px 5px; border-radius:13px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:inherit;
+    transition:transform .12s ease; }
+  .fav-pick:active{ transform:scale(.94); }
+  .fav-heart{ position:absolute; top:0; right:0; width:30px; height:30px; min-height:30px; }
+  .fav-heart svg{ width:14px; height:14px; }
+  .fav-cell.current .fav-heart{ color:#fff; }
+  .fav-slot{ min-width:0; min-height:58px; padding:6px 3px 5px; border-radius:13px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    border:1.5px dashed var(--line-strong); background:transparent; color:var(--muted); opacity:.72;
+    transition:transform .12s ease, background .2s ease, color .2s ease, opacity .2s ease; }
+  .fav-slot:active{ transform:scale(.94); background:var(--red-tint); color:var(--red); opacity:1; }
+  .fav-slot .plus{ font-family:var(--num); font-size:21px; font-weight:600; line-height:1; }
+  .fav-slot .slot-label{ font-size:10px; font-weight:700; letter-spacing:.16em; }
+  .toast{ position:absolute; left:50%; z-index:9; max-width:88%; white-space:nowrap;
+    bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 16px);
+    transform:translate(-50%,12px); padding:9px 17px; border-radius:999px;
+    background:rgba(16,19,24,.93); color:#fff; border:1px solid rgba(255,255,255,.2);
+    font-size:13px; font-weight:800; letter-spacing:.05em;
+    box-shadow:0 12px 30px rgba(0,0,0,.38); opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+  .fav-cell .fkm{ font-family:var(--num); font-size:min(14.5px,4vw); font-weight:700;
+    letter-spacing:-.02em; line-height:1; white-space:nowrap; }
+  .fav-cell .fkm .k{ color:var(--red); }
+  .fav-cell .fplace{ font-size:10px; font-weight:700; line-height:1.3; letter-spacing:.02em;
+    color:var(--muted); text-align:center; overflow:hidden; display:-webkit-box;
+    -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-all; }
+  .fav-cell .fdot{ width:6px; height:6px; border-radius:50%; background:transparent; flex:none; }
+  .fav-cell.current{ background:var(--red-grad); border-color:var(--red-dark); color:#fff;
+    box-shadow:0 10px 24px rgba(217,4,41,.42), inset 0 1px 0 rgba(255,255,255,.35); }
+  .fav-cell.current .fkm .k{ color:#fff; }
+  .fav-cell.current .fplace{ color:rgba(255,255,255,.85); }
+  .fav-cell.current .fdot{ background:#fff; }
+  @media (min-width:640px){
+    .fav-grid{ gap:8px; }
+    .fav-cell, .fav-pick, .fav-slot{ min-height:64px; }
+    .fav-cell .fplace{ font-size:11px; }
+  }
+  /* short screens (landscape phones): keep the 50/50 split, shrink the interface */
+  @media (max-height:560px){
+    .info{ --chip-h:44px; padding-top:10px; }
+    .km{ font-size:34px; }
+    .place{ font-size:15px; }
+    .place-line{ margin-top:2px; }
+    .actions button{ min-height:48px; }
+    .actions button svg{ width:20px; height:20px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .allmenu{ transition:none; }
+    .fav-cell, .fav-pick, .fav-slot, .toast, .heart-btn{ transition:none; }
+    .heart-btn.pop svg{ animation:none; }
+    .photo img{ transition:none; }
+    .live-tag i{ animation:none; }
+    .swap, #refreshBtn.spinning svg{ animation:none; }
+    .actions button, .carousel .nav, .tabs button, .slot, .slot .chip{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="livery" aria-hidden="true"></div>
+  <div class="photo" id="photo">
+    <img id="cctvA" alt="國道即時影像" />
+    <img id="cctvB" alt="" aria-hidden="true" />
+    <div class="cctv-status" id="cctvStatus">影像載入中…</div>
+  </div>
+
+  <section class="info" aria-label="目前鏡頭">
+    <div class="info-head">
+      <div class="km" id="kmMain"></div>
+      <div class="place-line" id="placeLine">
+        <div class="place" id="placeMain"></div>
+        <span class="live-tag"><i></i>LIVE</span>
+      </div>
+    </div>
+    <div class="carousel" aria-label="相鄰鏡頭">
+      <button class="nav prev" id="prevBtn" type="button" aria-label="上一個鏡頭">‹</button>
+      <div class="slots" id="slots"></div>
+      <button class="nav next" id="nextBtn" type="button" aria-label="下一個鏡頭">›</button>
+    </div>
+    <nav class="actions">
+      <button id="refreshBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span class="blabel">重新整理</span>
+      </button>
+      <button id="locateBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span class="blabel">定位</span>
+      </button>
+      <button id="favBtn" type="button" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span class="blabel">常用</span>
+      </button>
+      <button id="allBtn" type="button" aria-haspopup="true" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="blabel">全部鏡頭</span>
+      </button>
+    </nav>
+  </section>
+
+  <section class="allmenu" id="allMenu" aria-label="全部鏡頭" aria-hidden="true">
+    <div class="allmenu-head">
+      <div class="panel-title" id="allTitle">全部鏡頭</div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="鏡頭分類"></div>
+      <button id="allCloseBtn" type="button" aria-label="關閉全部鏡頭">✕</button>
+    </div>
+    <div class="list" id="allList"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  /* ===== 原始碼鏡頭資料（使用者提供，逐字嵌入） ===== */
+  var freewayData = [
+{ km: 0.8, name: "0.8K", id: "56" }, { km: 1.76, name: "1.76K", id: "1095" },
+{ km: 2.152, name: "2.152K", id: "1198" }, 
+{ km: 2.272, name: "2.272K", id: "52" }, { km: 2.391, name: "2.391K西向新吉出口", id: "1199" },  { km: 3.5, name: "3.5K", id: "1098" }, 
+{ km: 4.141, name: "4.140K 路口_東向", id: "398" }, 
+{ km: 4.141, name: "4.141K 路口_東向(放大)", id: "399" },
+{ km: 4.2, name: "4.2K ●_路口_東向", url: "https://trafficvideo2.tainan.gov.tw/01fc953c" },
+{ km: 4.2, name: "4.2K ●_路口_西向", url: "https://trafficvideo2.tainan.gov.tw/5fee1b44" },   
+{ km: 4.3, name: "4.3K 路口_西向", id: "400" },
+{ km: 4.3, name: "4.3K 路口_西向(放大)", id: "333" }, 
+{ km: 4.278, name: "4.278K", id: "58" },
+{ km: 4.7, name: "4.7K", id: "59" },    { km: 5.192, name: "5.192K", id: "1094" }, { km: 6.592, name: "6.592K", id: "53" }, 
+{ km: 7.5, name: "7.5K", id: "3079" },  { km: 7.87, name: "7.87K", id: "60" }, { km: 8.57, name: "8.57K", id: "62" }, 
+{ km: 8.99, name: "8.99K 東向「QLD固定鏡頭」", id: "3044" },
+{ km: 9.0, name: "9.0K 入口", id: "3113" },
+{ km: 9.1, name: "9.0K 出口_上段", id: "3115" },
+{ km: 9.2, name: "9.0K 出口_尾段", id: "3114" },
+{ km: 9.3, name: "9.0K ●出口", url: "https://trafficvideo4.tainan.gov.tw/bf7ead17" },
+{ km: 9.4, name: "9.0K ●出入口", url: "https://trafficvideo4.tainan.gov.tw/3d908f96" },
+{ km: 9.4, name: "虹橋 ", url: "https://trafficvideo2.tainan.gov.tw/129e01dc" },
+{ km: 9.768, name: "9.768K ", id: "54" },
+{ km: 9.7, name: "9.7K  出口匝道儀控", id: "401" }, 
+{ km: 9.97, name: "9.970K 出入口", id: "3111" },
+{ km: 9.7, name: "9.7K  往八隊(匝道儀控) ", id: "402" },
+{ km: 9.8, name: "9.7K ● 出入口", url: "https://trafficvideo5.tainan.gov.tw/58164dd8" },
+{ km: 9.8, name: "9.7K ● 茶魔", url: "https://trafficvideo.tainan.gov.tw/c60bcb90" },
+{ km: 10.140, name: "10.140K西向「QLD固定鏡頭」", id: "3149" }, { km: 10.7, name: "10.7K", id: "1096" }, 
+{ km: 11.65, name: "11.65K", id: "61" }, { km: 15.3, name: "15.3K", id: "57" }, { km: 15.3, name: "15.301K", id: "3116" },    
+{ km: 229.07, name: "229.075K", id: "555" },
+{ km: 229.60, name: "229.600K 北向西螺服務區小車", id: "1431" }, { km: 229.70, name: "229.700K 北向西螺服務區小車", id: "1432" },    
+{ km: 229.65, name: "229.650K 北向西螺服務區大車", id: "457" }, { km: 230.30, name: "N230.300K", id: "237" },
+{ km: 229.00, name: "230K 西螺北出匝道", id: "1670" },    { km: 230.82, name: "230K 西螺南入匝道", id: "1671" }, 
+{ km: 231.00, name: "231K", id: "468" }, { km: 232.435, name: "232.435K", id: "577" },    
+{ km: 233.21, name: "233.210K", id: "361" }, { km: 234.50, name: "234.500K", id: "381" }, 
+{ km: 235.70, name: "235.700K 非轄區-虎尾交流道下涵洞", id: "400" },    { km: 235.75, name: "235.750K", id: "417" }, 
+{ km: 237.042, name: "237.042K", id: "3" }, { km: 238.025, name: "238.025K", id: "578" },
+{ km: 239.45, name: "239.450K", id: "579" }, { km: 240.37, name: "240.370K", id: "418" }, { km: 240.52, name: "240K 斗南北出匝道", id: "1672" },
+{ km: 240.60, name: "240K 平面-斗南南入", id: "1673" }, { km: 241.515, name: "241.515K", id: "676" }, 
+{ km: 242.05, name: "242.050K", id: "469" },
+{ km: 243.00, name: "243K 雲林系統南出匝道", id: "1788" }, { km: 243.500, name: "243.50K", id: "240" }, { km: 243.95, name: "243.950K", id: "241" },
+{ km: 245.06, name: "245.060K", id: "498" }, { km: 246.15, name: "246.150K", id: "677" }, { km: 246.78, name: "246.780K", id: "242" }, 
+{ km: 247.60, name: "247.600K", id: "407" },    { km: 248.05, name: "248.050K", id: "419" }, 
+{ km: 248.16, name: "248.160K", id: "678" }, 
+{ km: 249.31, name: "249.310K", id: "580" }, { km: 250.00, name: "250K 大林南入匝道", id: "1674" },
+{ km: 250.30, name: "250.306K 大林南出匝道", id: "399" }, { km: 250.34, name: "250K 大林北入匝道", id: "1675" }, { km: 250.50, name: "250.500K", id: "243" },
+{ km: 251.41, name: "251.415K", id: "373" }, { km: 251.98, name: "251.980K", id: "356" }, { km: 252.63, name: "252.638K", id: "357" },
+{ km: 252.639, name: "252.639K 橋下河流(防汛)", id: "358" },
+{ km: 252.95, name: "252.950K", id: "374" }, { km: 253.99, name: "253.990K", id: "359" }, { km: 254.76, name: "254.762K", id: "360" },
+{ km: 255.80, name: "255.800K", id: "1" }, { km: 257.07, name: "257.075K", id: "25" }, { km: 257.08, name: "257.080K 民雄北入匝道-近平面", id: "362" },
+{ km: 257.19, name: "257.190K 民雄南出匝道", id: "27" }, { km: 258.01, name: "258.010K", id: "26" }, { km: 258.76, name: "258.762K", id: "428" },
+{ km: 259.84, name: "259.846K", id: "427" }, { km: 260.55, name: "260.550K", id: "2" }, 
+{ km: 261.003, name: "261.003K", id: "1202" }, { km: 261.95, name: "261.955K", id: "375" },
+{ km: 262.05, name: "262.050K 橋下河流(防汛)", url:"https://cctvs.freeway.gov.tw/live-view/mjpg/video.cgi?camera=361"} , 
+{ km: 262.45, name: "262.450K", id: "10" }, { km: 263.04, name: "263.049K", id: "429" },
+{ km: 263.91, name: "263.910K", id: "3" }, { km: 264.24, name: "264.245K 非轄區-嘉義交流道下涵洞", id: "364" }, 
+{ km: 264.25, name: "264.255K 非轄區-嘉義交流道下涵洞", id: "363" },
+{ km: 264.99, name: "264.998K", id: "430" }, { km: 265.41, name: "265.410K", id: "4" }, { km: 266.40, name: "266.400K", id: "376" },
+{ km: 266.99, name: "266.994K", id: "431" }, { km: 267.65, name: "267.650K", id: "28" }, { km: 268.42, name: "268.420K", id: "5" },
+{ km: 269.60, name: "269.605K", id: "6" }, { km: 270.59, name: "270.590K", id: "459" }, { km: 271.25, name: "271.250K", id: "7" },
+{ km: 272.45, name: "272.450K", id: "8" }, { km: 273.75, name: "273.756K", id: "9" }, { km: 274.78, name: "274.784K", id: "377" },
+{ km: 275.14, name: "275.145K", id: "337" }, { km: 275.553, name: "275.553K", id: "460" }, { km: 275.554, name: "275.554K 橋下河流(防汛)", id: "461" }, 
+{ km: 276.45, name: "276.450K", id: "228" },
+{ km: 277.30, name: "277.300K", id: "462" }, { km: 278.10, name: "278.100K", id: "38" }, { km: 278.98, name: "278.988K", id: "378" },
+{ km: 280.00, name: "280.000K", id: "463" }, { km: 280.70, name: "280.700K 照南磅出口+主線", id: "31" }, 
+{ km: 280.28, name: "280.280K南向「QLD固定鏡頭」", id: "3017" },
+{ km: 281.19, name: "281.190K北向「QLD固定鏡頭」", id: "3014" },
+{ km: 281.40, name: "281.400K", id: "464" }, { km: 281.81, name: "281.810K 北向「QLD固定鏡頭」", id: "3020" },
+{ km: 282.68, name: "282.685K", id: "39" }, { km: 283.75, name: "283.755K", id: "465" }, 
+{ km: 284.15, name: "284.155K", id: "40" }, 
+{ km: 284.15, name: "284.155K 南向新營服務區_小車", id: "210" }, { km: 284.15, name: "284.150K 南向新營服務區 大車", id: "3008" },
+{ km: 284.15, name: "284.155K 北向新營服務區_小車", id: "211" },
+{ km: 284.20, name: "284.200K 北向新營服務區_大車", id: "3032" }, { km: 285.00, name: "285.000K", id: "29" }, { km: 286.50, name: "286.500K", id: "41" },
+{ km: 287.00, name: "287.010K", id: "467" }, 
+{ km: 288, name: "288K ●_新營北入 (新營方向)", url: "https://trafficvideo2.tainan.gov.tw/a3f5f3d2" },
+{ km: 288, name: "288K ●_新營北出 (新營方向)", url: "https://trafficvideo2.tainan.gov.tw/9f277849" },
+{ km: 288.04, name: "288.045K", id: "42" }, { km: 288.68, name: "288.680K", id: "32" },
+{ km: 289.55, name: "289.559K", id: "432" }, { km: 290.39, name: "290.390K", id: "43" }, { km: 290.99, name: "290.990K", id: "433" },
+{ km: 292.01, name: "292.010K", id: "37" }, { km: 293.49, name: "293.490K", id: "33" }, { km: 294.115, name: "294.115K", id: "468" },
+{ km: 294.116, name: "294.116K 橋下河流(防汛)", id: "469" }, { km: 295.19, name: "295.195K", id: "379" }, { km: 295.99, name: "295.998K", id: "434" },
+{ km: 296.99, name: "296.998K", id: "435" }, { km: 298.37, name: "298.379K", id: "380" }, { km: 299.22, name: "299.220K", id: "34" },
+{ km: 300.35, name: "300.350K", id: "35" }, { km: 301.00, name: "301.004K", id: "436" }, { km: 301.90, name: "301.900K", id: "381" },
+{ km: 302.74, name: "302.744K", id: "437" }, { km: 303.50, name: "303.500K", id: "46" }, { km: 303.62, name: "303.620K 麻豆北出匝道", id: "365" },
+{ km: 303.95, name: "303.950K 麻豆南入匝道_近平面", id: "366" }, { km: 304.71, name: "304.710K", id: "47" }, { km: 306.03, name: "306.035K", id: "382" },
+{ km: 306.98, name: "306.987K", id: "63" }, { km: 307.95, name: "307.950K", id: "438" }, { km: 309.05, name: "309.050K", id: "64" },
+{ km: 309.881, name: "309.881K", id: "470" }, { km: 309.882, name: "309.882K 橋下河流(防汛)", id: "471" }, { km: 310.70, name: "310.700K", id: "48" }, 
+{ km: 311.00,  name: "311K ●_安定北出、北入", url: "https://trafficvideo3.tainan.gov.tw/39717a9e" },       
+{ km: 311.00, name: "311K ●_安定南出匝道", url: "https://trafficvideo3.tainan.gov.tw/c1c1fca5" },
+{ km: 312.00, name: "312.008K", id: "383" }, { km: 313.071, name: "313.071K", id: "1203" },
+{ km: 313.090, name: "313.090K 南向-不穩「QLD固定鏡頭」", id: "3015" },
+{ km: 313.40, name: "313.400K 南磅公務迴轉道鐵門", id: "307" }, { km: 313.60, name: "313.600K 南磅出口+主線", id: "49" }, { km: 314.20, name: "314.200K", id: "439" },
+{ km: 314.270, name: "314.270K 北向「QLD固定鏡頭」", id: "3016" }, 
+{ km: 315.01, name: "315.015K", id: "50" }, { km: 315.70, name: "315.700K 匝道_國8東→國1北", id: "3055" }, 
+{ km: 315.80, name: "315.800K 匝道_國8東→國1南", id: "3056" },
+{ km: 316.17, name: "316.175K", id: "384" }, { km: 317.20, name: "317.200K", id: "45" }, { km: 317.20, name: "317.200K北外環", id: "339" },
+{ km: 317.20, name: "●_北外環5k+750☆", url: "https://trafficvideo2.tainan.gov.tw/c5104e38?t=0.11409937798035952" },
+{ km: 317.20, name: "●_北外環5k+750★", url: "https://trafficvideo5.tainan.gov.tw/8876d3f6" },
+{ km: 317.98, name: "317.980K", id: "3037" },
+{ km: 318.01, name: "318.015K", id: "440" },
+{ km: 318.90, name: "318.9K 南向-不穩「QLD固定鏡頭」", id: "286" },  { km: 318.90, name: "318.906K", id: "385" }, 
+{ km: 319.50, name: "319K ●_永康(北出涵洞)", url: "https://trafficvideo4.tainan.gov.tw/dca96f58" },
+{ km: 319.50, name: "319K ●_永康(南出_億峰家具)", url: "https://trafficvideo2.tainan.gov.tw/9508fab4" },
+{ km: 319.50, name: "319K ●_永康(北出_永康1方向)", url: "https://cctv-ss06.thb.gov.tw/T1-326K+170" },
+{ km: 319.50, name: "319K ●_永康(北出_永康2方向)", url: "https://trafficvideo4.tainan.gov.tw/5362f5eb" },
+{ km: 319.58, name: "319.580K", id: "51" },
+{ km: 320.400, name: "320.400K 北向「QLD固定鏡頭」", id: "3143" },
+{ km: 320.84, name: "320.842K", id: "386" }, 
+{ km: 321.800, name: "321.800K", id: "3129" }, 
+{ km: 322.19, name: "322.190K", id: "338" }, { km: 322.75, name: "322.750K", id: "3130" }, { km: 323.00, name: "323.009K", id: "91" },
+{ km: 323.59, name: "323.590K", id: "450" },
+{ km: 323.6, name: "323.6K 南向「QLD固定鏡頭」", id: "296" }, 
+{ km: 324.00, name: "324.000K", id: "3033" }, 
+{ km: 324.20, name: "324K ●_大灣南出", url: "https://trafficvideo2.tainan.gov.tw/e5182337" },
+{ km: 324.20, name: "324K ●_大灣北入", url: "https://trafficvideo2.tainan.gov.tw/685f3c55" },
+{ km: 324.43, name: "324.431K 平面_北入照出去", id: "155" },
+{ km: 324.45, name: "324.455K 平面_照往大灣廟", id: "30" }, { km: 324.50, name: "324.505K", id: "213" }, { km: 325.41, name: "325.411K", id: "92" },
+{ km: 326.25, name: "326.250K", id: "215" }, { km: 327.13, name: "327.130K", id: "71" },
+{ km: 327.3, name: "327.300K 橋下河流(防汛)", id: "472" }, 
+{ km: 327.36, name: "327K ●_仁德南出 (轉彎處)", url: "https://trafficvideo4.tainan.gov.tw/4f8972af" },
+{ km: 327.36, name: "327K ●_仁德南出 (停止線)", url: "https://trafficvideo2.tainan.gov.tw/50794012" },
+{ km: 327.36, name: "327.360K 仁德南出", id: "368" },
+{ km: 327.40, name: "327.440K 仁德北出 (十字路口中間)", id: "367" }, 
+{ km: 327.40, name: "327K ●_仁德南入", url: "https://trafficvideo4.tainan.gov.tw/c386868b" },
+{ km: 327.40, name: "327K ●_仁德南入", url: "https://trafficvideo4.tainan.gov.tw/64086579"} ,
+{ km: 327.69, name: "327.690K", id: "3058" }, { km: 328.15, name: "328.150K", id: "448" },
+{ km: 328.15, name: "328.150K 「QLD固定鏡頭」", id: "291" },
+{ km: 328.78, name: "328.780K", id: "72" }, { km: 329.98, name: "329.985K", id: "66" }, 
+{ km: 330.85, name: "330.850K", id: "3059" },
+{ km: 331.21, name: "331.210K", id: "67" }, { km: 332.00, name: "332.000K", id: "441" }, { km: 332.99, name: "332.990K", id: "442" },
+{ km: 334.11, name: "334.110K", id: "473" }, { km: 334.50, name: "334.500K", id: "68" }, { km: 335.05, name: "335.050K 南向服務區_小停車A區", id: "495" },
+{ km: 335.20, name: "335.200K 南向服務區_小停車B、C區", id: "226" }, { km: 335.20, name: "335.200K 北向服務區_小停車B區", id: "227" },
+{ km: 335.05, name: "335.050K 北向服務區_小直線", id: "494" },  
+{ km: 335.20, name: "335.200K", id: "69" }, { km: 335.91, name: "335.910K", id: "474" }, { km: 336.51, name: "336.510K", id: "70" },
+{ km: 337.60, name: "337.600K", id: "96" }, { km: 338.25, name: "338.250K", id: "97" }, { km: 339.293, name: "339.293K", id: "475" },
+];
+  var cityData = [
+    { name: "↓↓↓台南市政府交通局↓↓↓", url: "" },
+    { name: "西螺北出往右過路口", url: "https://cctv-ss06.thb.gov.tw/T1-230K+450" },
+    { name: "國一→台82西向_22K+303", url: "https://cctv-ss08.thb.gov.tw/T82-22K+303" },
+    { name: "台84西→國道1號_14K+900", url: "https://cctv-ss08.thb.gov.tw/T85-14K+900" },
+    { name: "===================", url: "" },
+    { name: "↓↓北外環_5K出(事故停靠)↓↓", url: "" },
+    { name: "左轉_橋上不適合停", url: "https://trafficvideo5.tainan.gov.tw/b8e05e90" },
+    { name: "右轉_停靠工廠外_畫面右上", url: "https://trafficvideo2.tainan.gov.tw/a7e3df8f" },
+    { name: "_____停靠工廠外_畫面左上", url: "https://trafficvideo2.tainan.gov.tw/77625bb0" },
+    { name: "長和路5K出口_廣角", url: "https://trafficvideo.tainan.gov.tw/6fb38740" },
+    { name: "長和路5K出口", url: "https://trafficvideo2.tainan.gov.tw/269a2df7" },
+    { name: "5K入口(看特勤用)", url: "https://trafficvideo2.tainan.gov.tw/87b08c3c" },
+    { name: "===================", url: "" },
+    { name: "↓↓↓大灣下，肇逃追蹤用↓↓↓", url: "" },
+    { name: "S324K大灣，路口紅綠燈", url: "https://trafficvideo3.tainan.gov.tw/74b4b124" },
+    { name: "S324K大灣，路口紅綠燈", url: "https://trafficvideo3.tainan.gov.tw/c7c4eb0f" },
+    { name: "S324K大灣，路口紅綠燈", url: "https://trafficvideo3.tainan.gov.tw/ce4b4e50" },
+    { name: "S324K大灣，市區方向", url: "https://trafficvideo2.tainan.gov.tw/e452449h" },
+    { name: "S324K大灣，消防隊前", url: "https://trafficvideo2.tainan.gov.tw/8d436ff5" },
+    { name: "S324K大灣，市區平面(復興路356巷口", url: "https://trafficvideo5.tainan.gov.tw/a01624ef" },
+    { name: "S324K大灣，大灣方向", url: "https://trafficvideo2.tainan.gov.tw/7411ad4f" },
+    { name: "===================", url: "" },
+    { name: "台86西_8K+896→國道1號", url: "https://cctv-ss08.thb.gov.tw/T86-8K+896" },
+    { name: "台86西_7K+798(轉頭可照國1出→台86)", url: "https://cctv-ss08.thb.gov.tw/T86-7K+798" },
+    { name: "===================", url: "" },
+    { name: "路竹_往環球地磅", url: "https://cctv-ss05.thb.gov.tw/T28-4K+900" },
+];
+
+  /* 分類篩選照原始邏輯；新市排第一、預設分類 */
+  var CATEGORIES = [
+    { id:"xinshi",  label:"新市", pick:function(d){ return d.km >= 310.3 && d.km < 350; } },
+    { id:"xinying", label:"新營", pick:function(d){ return d.km >= 270 && d.km < 311.6; } },
+    { id:"dounan",  label:"斗南", pick:function(d){ return d.km > 20 && d.km < 270; } },
+    { id:"hwy8",    label:"國8",  pick:function(d){ return d.km >= 0 && d.km <= 20; } },
+    { id:"city",    label:"縣市", pick:null }
+  ];
+  function catLabel(id){
+    for (var i=0;i<CATEGORIES.length;i++) if (CATEGORIES[i].id===id) return CATEGORIES[i].label;
+    return "";
+  }
+  /* 每分類一份條目（新營/新市重疊路段各自保留）；分隔列 sep 不可點、無愛心、不進輪播 */
+  var ENTRIES = [], CAMERAS = [];
+  CATEGORIES.forEach(function(cat){
+    var items = cat.id==="city"
+      ? cityData.map(function(d,i){ return { d:d, i:i }; })
+      : freewayData.map(function(d,i){ return { d:d, i:i }; }).filter(function(x){ return cat.pick(x.d); });
+    cat.count = items.length;
+    items.forEach(function(x){
+      var e = {
+        uid: cat.id + "-" + x.i,
+        cat: cat.id,
+        km: (typeof x.d.km === "number") ? x.d.km : null,
+        name: String(x.d.name || "").trim(),
+        camId: x.d.id || null,
+        url: x.d.url || "",
+        sep: !x.d.id && !x.d.url
+      };
+      ENTRIES.push(e);
+      if (!e.sep) CAMERAS.push(e);
+    });
+  });
+
+  var state = {
+    theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+    currentCat: "xinshi",
+    allCat: "xinshi",
+    currentId: null,
+    favorites: []   /* starts empty: tap a heart to add; session only */
+  };
+  /* 預設鏡頭 331.210K（id 67） */
+  CAMERAS.forEach(function(c){ if (c.cat==="xinshi" && c.camId==="67") state.currentId = c.uid; });
+  if (!state.currentId) state.currentId = CAMERAS[0].uid;
+  var FAV_MAX = 10;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var root = document.documentElement;
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function current(){
+    for (var i=0;i<CAMERAS.length;i++) if (CAMERAS[i].uid===state.currentId) return CAMERAS[i];
+    return CAMERAS[0];
+  }
+  /* name 拆公里部分與其餘文字：331.210K / 327K ●_仁德南入 / 虹橋 / 縣市名稱 */
+  function parseName(c){
+    var m = c.name.match(/^([NS]?\d+(?:\.\d+)?K)\s*(.*)$/);
+    if (m) return { kmLabel: m[1], rest: m[2].replace(/^[●_\s]+/, "").trim() };
+    return { kmLabel: null, rest: "" };
+  }
+  function placeText(c){
+    var p = parseName(c);
+    if (p.kmLabel) return p.rest || (catLabel(c.cat) + "鏡頭");
+    return catLabel(c.cat) + "鏡頭";
+  }
+  function mainHTML(c){
+    var p = parseName(c);
+    if (p.kmLabel) return esc(p.kmLabel.slice(0,-1)) + '<span class="k">K</span>';
+    return esc(c.name);
+  }
+  function shortLabel(c){
+    if (c.km !== null) return (Math.round(c.km*10)/10).toFixed(1) + "K";
+    return c.name.replace(/^[●_\s]+/, "").slice(0,4);
+  }
+  function shortLabelHTML(c){
+    var s = shortLabel(c);
+    if (/K$/.test(s) && c.km !== null) return esc(s.slice(0,-1)) + '<span class="k">K</span>';
+    return esc(s);
+  }
+
+  /* ===== 真實影像：URL 規則照原始碼，加 t 時間戳，每 9 秒刷新 ===== */
+  function getCctvUrl(item){
+    if (item.url) return item.url;
+    return (item.km >= 251 || (item.km >= 0 && item.km <= 20))
+      ? "https://cctvs.freeway.gov.tw/live-view/mjpg/video.cgi?camera=" + item.camId
+      : "https://cctvc.freeway.gov.tw/abs2mjpg/bmjpg?camera=" + item.camId;
+  }
+  var imgEls = [$("cctvA"), $("cctvB")], activeImg = 0, loadToken = 0, shownUid = null;
+  function setStatus(text){
+    var s = $("cctvStatus");
+    if (!text){ s.classList.add("hide"); return; }
+    s.textContent = text;
+    s.classList.remove("hide");
+  }
+  function loadImage(){
+    var entry = current();
+    var base = getCctvUrl(entry);
+    var sep = base.indexOf("?") !== -1 ? "&" : "?";
+    var token = ++loadToken;
+    var next = 1 - activeImg, img = imgEls[next], old = imgEls[activeImg];
+    if (shownUid !== entry.uid) setStatus("影像載入中…");
+    var done = false, poll = null, giveUp = null;
+    function succeed(){
+      if (done || token !== loadToken) return;
+      done = true; clearInterval(poll); clearTimeout(giveUp);
+      img.className = "on"; old.className = "";
+      activeImg = next; shownUid = entry.uid;
+      setStatus(null);
+      setTimeout(function(){ if (token === loadToken) old.removeAttribute("src"); }, 60);
+    }
+    function fail(){
+      if (done || token !== loadToken) return;
+      done = true; clearInterval(poll); clearTimeout(giveUp);
+      img.className = ""; old.className = "";
+      shownUid = null;
+      setStatus("暫無影像");
+    }
+    img.onload = succeed;
+    img.onerror = fail;
+    img.src = base + sep + "t=" + Date.now();
+    /* MJPEG 串流部分瀏覽器不觸發 onload：有畫面尺寸就切換 */
+    poll = setInterval(function(){
+      if (img.complete && img.naturalWidth > 0) succeed();
+    }, 400);
+    giveUp = setTimeout(function(){
+      clearInterval(poll);
+      if (!done && token === loadToken && shownUid !== entry.uid) setStatus("暫無影像");
+    }, 9000);
+  }
+  var loadDebounce = null;
+  function scheduleLoad(){
+    clearTimeout(loadDebounce);
+    loadDebounce = setTimeout(loadImage, 320);
+  }
+  setInterval(loadImage, 9000);
+
+  /* day/night follows the system setting automatically — no manual toggle */
+  var themeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  function renderTheme(){
+    state.theme = themeQuery.matches ? "dark" : "light";
+    root.setAttribute("data-theme", state.theme);
+    var tc = $("themeColor");
+    if (tc) tc.setAttribute("content", "#0d1117");
+  }
+  if (themeQuery.addEventListener) themeQuery.addEventListener("change", renderTheme);
+  else if (themeQuery.addListener) themeQuery.addListener(renderTheme);
+
+  function renderMain(syncStrip){
+    var c = current();
+    var kmEl = $("kmMain");
+    kmEl.innerHTML = mainHTML(c);
+    kmEl.className = "km" + (parseName(c).kmLabel ? "" : " long");
+    $("placeMain").textContent = placeText(c);
+    if (syncStrip !== false){
+      buildStrip();
+      [$("kmMain"), $("placeLine")].forEach(function(el){
+        el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap");
+      });
+      clearTimeout(loadDebounce);
+      loadImage();
+    }
+  }
+
+  /* ===== 定位抓最近：km 沿國1/國8里程估算座標線性內插；縣市無座標不參與 ===== */
+  var HWY1 = [[229,23.80,120.47],[270,23.42,120.32],[311,23.12,120.24],[331,22.96,120.25],[339,22.90,120.26]];
+  var HWY8 = [[0.8,23.06,120.19],[15.3,23.04,120.33]];
+  function interp(anchors, km){
+    if (km <= anchors[0][0] || km >= anchors[anchors.length-1][0]){
+      var a = km <= anchors[0][0] ? anchors[0] : anchors[anchors.length-2];
+      var b = km <= anchors[0][0] ? anchors[1] : anchors[anchors.length-1];
+      var t0 = (km - a[0]) / (b[0] - a[0]);
+      return [a[1] + (b[1]-a[1])*t0, a[2] + (b[2]-a[2])*t0];
+    }
+    for (var i=0;i<anchors.length-1;i++){
+      if (km >= anchors[i][0] && km <= anchors[i+1][0]){
+        var t = (km - anchors[i][0]) / (anchors[i+1][0] - anchors[i][0]);
+        return [anchors[i][1] + (anchors[i+1][1]-anchors[i][1])*t,
+                anchors[i][2] + (anchors[i+1][2]-anchors[i][2])*t];
+      }
+    }
+    return null;
+  }
+  function coordsOf(c){
+    if (c.km === null) return null;
+    return c.km <= 20 ? interp(HWY8, c.km) : interp(HWY1, c.km);
+  }
+  var locateTimer = null;
+  function distanceKm(aLat,aLon,bLat,bLon){
+    var R=6371, dLat=(bLat-aLat)*Math.PI/180, dLon=(bLon-aLon)*Math.PI/180;
+    var s=Math.sin(dLat/2)*Math.sin(dLat/2)
+      + Math.cos(aLat*Math.PI/180)*Math.cos(bLat*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return 2*R*Math.asin(Math.sqrt(s));
+  }
+  function locate(){
+    var label = $("locateBtn").querySelector(".blabel");
+    clearTimeout(locateTimer);
+    if (!navigator.geolocation){
+      label.textContent = "不支援";
+      locateTimer = setTimeout(function(){ label.textContent = "定位"; }, 1600);
+      return;
+    }
+    label.textContent = "定位中…";
+    navigator.geolocation.getCurrentPosition(function(pos){
+      clearTimeout(locateTimer);
+      label.textContent = "定位";
+      var best = null, bestD = Infinity;
+      CAMERAS.forEach(function(c){
+        var xy = coordsOf(c);
+        if (!xy) return;
+        var d = distanceKm(pos.coords.latitude, pos.coords.longitude, xy[0], xy[1]);
+        if (d < bestD){ bestD = d; best = c; }
+      });
+      if (best){
+        state.currentCat = best.cat;
+        state.currentId = best.uid;
+        renderMain();
+      }
+    }, function(){
+      label.textContent = "定位失敗";
+      locateTimer = setTimeout(function(){ label.textContent = "定位"; }, 1600);
+    }, { timeout: 8000, maximumAge: 60000 });
+  }
+
+  /* ===== 五格輪播：目前分類順序、目前置中、左右滑吸附、無限循環 ===== */
+  function categoryList(){ return CAMERAS.filter(function(c){ return c.cat===state.currentCat; }); }
+  function currentIndex(list){
+    for (var i=0;i<list.length;i++) if (list[i].uid===state.currentId) return i;
+    return 0;
+  }
+  var strip = { items:[], base:0, pos:0, len:0 };
+  function slotWidth(){ return $("slots").clientWidth / 5; }
+  function scrollToPos(pos, smooth){
+    strip.pos = pos;
+    $("slots").scrollTo({ left: pos * slotWidth(), behavior: smooth ? "smooth" : "auto" });
+  }
+  function markCenter(pos){
+    Array.prototype.forEach.call($("slots").children, function(btn, i){
+      btn.className = "slot" + (i===pos ? " center" : (Math.abs(i-pos)===1 ? " near" : ""));
+      if (i===pos) btn.setAttribute("aria-current","true"); else btn.removeAttribute("aria-current");
+    });
+  }
+  var dragMoved = false;
+  function buildStrip(){
+    var list = categoryList();
+    var copies = list.length >= 5 ? 3 : (list.length === 1 ? 9 : 5);
+    strip.len = list.length;
+    strip.base = Math.floor(copies/2) * list.length;
+    strip.items = [];
+    for (var k=0;k<copies;k++) strip.items = strip.items.concat(list);
+    $("slots").innerHTML = strip.items.map(function(c){
+      return '<button type="button" class="slot" aria-label="切換到 '+esc(c.name)+' 鏡頭"><span class="chip">'
+        + '<span class="chip-label">' + esc(shortLabel(c)) + '</span><span class="dot"></span></span></button>';
+    }).join("");
+    Array.prototype.forEach.call($("slots").children, function(btn, i){
+      btn.addEventListener("click", function(){
+        if (dragMoved) return;
+        scrollToPos(i, true);
+      });
+    });
+    var pos = strip.base + currentIndex(list);
+    markCenter(pos);
+    requestAnimationFrame(function(){ scrollToPos(pos, false); });
+  }
+  function stepCamera(dir){ scrollToPos(strip.pos + dir, true); }
+  var scrollTick = false, settleTimer = null;
+  function onStripScroll(){
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(recenterStrip, 160);
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(function(){
+      scrollTick = false;
+      var pos = Math.max(0, Math.min(strip.items.length-1, Math.round($("slots").scrollLeft / slotWidth())));
+      strip.pos = pos;
+      markCenter(pos);
+      var cam = strip.items[pos];
+      if (cam && cam.uid !== state.currentId){
+        state.currentId = cam.uid;
+        renderMain(false);
+        scheduleLoad();
+      }
+    });
+  }
+  function recenterStrip(){
+    var pos = strip.pos;
+    if (pos >= strip.base && pos < strip.base + strip.len) return;
+    var idx = ((pos % strip.len) + strip.len) % strip.len;
+    scrollToPos(strip.base + idx, false);
+    markCenter(strip.base + idx);
+  }
+  var dragStartX = 0, dragStartScroll = 0, dragging = false;
+  function initStripDrag(){
+    var el = $("slots");
+    el.addEventListener("scroll", onStripScroll, { passive:true });
+    el.addEventListener("pointerdown", function(e){
+      if (e.pointerType !== "mouse") return;
+      dragging = true; dragMoved = false;
+      dragStartX = e.clientX; dragStartScroll = el.scrollLeft;
+    });
+    el.addEventListener("pointermove", function(e){
+      if (!dragging) return;
+      var dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 6){ dragMoved = true; el.classList.add("dragging"); }
+      if (dragMoved) el.scrollLeft = dragStartScroll - dx;
+    });
+    ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+      el.addEventListener(ev, function(){
+        if (!dragging) return;
+        dragging = false; el.classList.remove("dragging");
+        if (dragMoved){
+          var pos = Math.max(0, Math.min(strip.items.length-1, Math.round(el.scrollLeft / slotWidth())));
+          scrollToPos(pos, true);
+          setTimeout(function(){ dragMoved = false; }, 50);
+        }
+      });
+    });
+    window.addEventListener("resize", function(){ scrollToPos(strip.pos, false); });
+  }
+
+  /* ===== 全部鏡頭半頁面板：分類頁籤（新市第一） ===== */
+  function renderAllTabs(){
+    $("tabs").innerHTML = CATEGORIES.map(function(c){
+      var active = state.allCat===c.id;
+      return '<button type="button" role="tab" data-cat="'+c.id+'" class="'+(active?"active":"")+'" aria-selected="'+active+'">'
+        + c.label + '</button>';
+    }).join("");
+    Array.prototype.forEach.call($("tabs").children, function(btn){
+      btn.addEventListener("click", function(){
+        state.allCat = btn.getAttribute("data-cat");
+        renderAllTabs(); renderAllList();
+        $("allList").scrollTop = 0;
+      });
+    });
+  }
+  function syncAllBtn(){
+    var menu = $("allMenu");
+    var open = menu.classList.contains("open"), fav = menu.classList.contains("fav-mode");
+    $("allBtn").setAttribute("aria-expanded", open && !fav ? "true" : "false");
+    $("favBtn").setAttribute("aria-expanded", open && fav ? "true" : "false");
+  }
+
+  /* ===== 常用：最多 10、5x2 格、預設空心、按愛心才進 ===== */
+  function heartSVG(filled){
+    return '<svg viewBox="0 0 24 24" fill="'+(filled ? "currentColor" : "none")+'" stroke="currentColor"'
+      + ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78'
+      + 'l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+  }
+  function isFav(id){ return state.favorites.indexOf(id) !== -1; }
+  function favoriteList(){
+    return state.favorites.map(function(id){
+      for (var i=0;i<CAMERAS.length;i++) if (CAMERAS[i].uid===id) return CAMERAS[i];
+      return null;
+    }).filter(Boolean);
+  }
+  var toastTimer = null;
+  function showToast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1900);
+  }
+  function toggleFav(id){
+    var i = state.favorites.indexOf(id);
+    if (i !== -1){ state.favorites.splice(i, 1); return true; }
+    if (state.favorites.length >= FAV_MAX){
+      showToast("常用已滿 10 個，先移除一個");
+      return false;
+    }
+    state.favorites.push(id);
+    return true;
+  }
+  function favGridHTML(){
+    var favs = favoriteList();
+    var html = '<div class="fav-head"><span class="fav-count"><b>'+favs.length+'</b> / '+FAV_MAX+'</span>'
+      + (favs.length===0 ? '<span class="fav-hint">到全部鏡頭點愛心加入</span>' : '')
+      + '</div><div class="fav-grid">';
+    html += favs.map(function(c){
+      var cur = c.uid===state.currentId;
+      return '<div class="fav-cell'+(cur?" current":"")+'">'
+        + '<button type="button" class="fav-pick" data-favpick="'+c.uid+'"'
+        + (cur ? ' aria-current="true"' : '')
+        + ' aria-label="切換到 '+esc(c.name)+'">'
+        + '<span class="fkm">'+shortLabelHTML(c)+'</span>'
+        + '<span class="fplace">'+esc(placeText(c))+'</span>'
+        + '<span class="fdot" aria-hidden="true"></span></button>'
+        + '<button type="button" class="heart-btn on fav-heart" data-favremove="'+c.uid+'"'
+        + ' aria-label="從常用移除 '+esc(c.name)+'" aria-pressed="true">'+heartSVG(true)+'</button>'
+        + '</div>';
+    }).join("");
+    for (var i=favs.length; i<FAV_MAX; i++){
+      html += '<button type="button" class="fav-slot" data-emptyslot="1" aria-label="空位，到全部鏡頭加入常用">'
+        + '<span class="plus" aria-hidden="true">+</span><span class="slot-label">空位</span></button>';
+    }
+    return html + '</div>';
+  }
+
+  function pickCamera(uid){
+    for (var i=0;i<CAMERAS.length;i++){
+      if (CAMERAS[i].uid===uid){
+        state.currentCat = CAMERAS[i].cat;
+        state.currentId = uid;
+        break;
+      }
+    }
+    renderMain(); closeAllMenu();
+  }
+  function renderAllList(){
+    $("allTitle").textContent = state.allCat==="fav" ? "常用鏡頭" : "全部鏡頭";
+    if (state.allCat==="fav"){
+      $("allList").innerHTML = favGridHTML();
+      Array.prototype.forEach.call($("allList").querySelectorAll("[data-favpick]"), function(btn){
+        btn.addEventListener("click", function(){ pickCamera(btn.getAttribute("data-favpick")); });
+      });
+      Array.prototype.forEach.call($("allList").querySelectorAll("[data-favremove]"), function(btn){
+        btn.addEventListener("click", function(){
+          toggleFav(btn.getAttribute("data-favremove"));
+          renderAllList();
+        });
+      });
+      Array.prototype.forEach.call($("allList").querySelectorAll("[data-emptyslot]"), function(btn){
+        btn.addEventListener("click", function(){ openAllMenu(state.currentCat); });
+      });
+      return;
+    }
+    var cat = null;
+    CATEGORIES.forEach(function(c){ if (c.id===state.allCat) cat = c; });
+    var rows = ENTRIES.filter(function(e){ return e.cat===state.allCat; });
+    var html = '<div class="group-head"><span class="gname">'+cat.label+'</span>'
+      + '<span class="gcount">共 '+cat.count+' 支</span><span class="gline"></span></div>';
+    html += rows.map(function(c){
+      if (c.sep) return '<div class="sep-row" aria-hidden="true">'+esc(c.name)+'</div>';
+      var fav = isFav(c.uid), p = parseName(c), cur = c.uid===state.currentId;
+      var left = p.kmLabel
+        ? '<span class="rkm">'+esc(p.kmLabel.slice(0,-1))+'<span class="k">K</span></span>'
+          + '<span class="rplace">'+esc(p.rest || (catLabel(c.cat) + "鏡頭"))+(cur?"・目前畫面":"")+'</span>'
+        : '<span class="rplace" style="font-size:14px">'+esc(c.name)+(cur?"・目前畫面":"")+'</span>';
+      return '<div class="row'+(cur?" current":"")+'">'
+        + '<span class="cur" aria-hidden="true"></span>'
+        + '<button type="button" data-allpick="'+c.uid+'" style="display:flex;align-items:center;gap:10px;flex:1;text-align:left;padding:0;min-width:0;min-height:0">'
+        + left
+        + '</button>'
+        + '<button type="button" class="heart-btn heart'+(fav?" on":"")+'" data-allfav="'+c.uid+'" aria-label="'+(fav?"取消常用":"加入常用")+' '+esc(c.name)+'" aria-pressed="'+fav+'">'+heartSVG(fav)+'</button>'
+        + '</div>';
+    }).join("");
+    $("allList").innerHTML = html;
+    Array.prototype.forEach.call($("allList").querySelectorAll("[data-allpick]"), function(btn){
+      btn.addEventListener("click", function(){ pickCamera(btn.getAttribute("data-allpick")); });
+    });
+    Array.prototype.forEach.call($("allList").querySelectorAll("[data-allfav]"), function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-allfav");
+        var wasFav = isFav(id);
+        if (!toggleFav(id)) return;
+        var keepScroll = $("allList").scrollTop;
+        renderAllList();
+        $("allList").scrollTop = keepScroll;
+        if (!wasFav){
+          var h = $("allList").querySelector('[data-allfav="'+id+'"]');
+          if (h) h.classList.add("pop");
+        }
+      });
+    });
+  }
+  function openAllMenu(cat){
+    state.allCat = cat;
+    $("allMenu").classList.remove("fav-mode");
+    $("allMenu").setAttribute("aria-label","全部鏡頭");
+    renderAllTabs(); renderAllList();
+    $("allMenu").classList.add("open");
+    $("allMenu").setAttribute("aria-hidden","false");
+    syncAllBtn();
+  }
+  function openFavMenu(){
+    state.allCat = "fav";
+    $("allMenu").classList.add("fav-mode");
+    $("allMenu").setAttribute("aria-label","常用鏡頭");
+    renderAllList();
+    $("allMenu").classList.add("open");
+    $("allMenu").setAttribute("aria-hidden","false");
+    syncAllBtn();
+  }
+  function closeAllMenu(){
+    $("allMenu").classList.remove("open");
+    $("allMenu").classList.remove("fav-mode");
+    $("allMenu").setAttribute("aria-hidden","true");
+    syncAllBtn();
+  }
+
+  $("prevBtn").addEventListener("click", function(){ stepCamera(-1); });
+  $("nextBtn").addEventListener("click", function(){ stepCamera(1); });
+  $("allBtn").addEventListener("click", function(){ openAllMenu(state.currentCat); });
+  $("favBtn").addEventListener("click", openFavMenu);
+  $("allCloseBtn").addEventListener("click", closeAllMenu);
+  $("refreshBtn").addEventListener("click", function(){
+    var btn = $("refreshBtn"), label = btn.querySelector(".blabel");
+    label.textContent = "更新中…";
+    btn.classList.remove("spinning"); void btn.offsetWidth; btn.classList.add("spinning");
+    clearTimeout(loadDebounce);
+    loadImage();
+    setTimeout(function(){
+      label.textContent = "重新整理";
+      btn.classList.remove("spinning");
+    }, 650);
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape"){ closeAllMenu(); }
+  });
+  $("locateBtn").addEventListener("click", locate);
+
+  initStripDrag();
+  renderTheme(); renderMain(); renderAllTabs(); renderAllList();
+})();
+
+</script>
+</body>
+</html>
